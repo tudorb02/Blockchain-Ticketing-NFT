@@ -47,6 +47,16 @@ contract TicketPlatform is Ownable, ReentrancyGuard {
         _;
     }
 
+    modifier eventActive(uint256 eventId) {
+        if (_events[eventId].cancelled) revert ITicketPlatform.EventIsCancelled();
+        _;
+    }
+
+    modifier onlyOrganizer(uint256 eventId) {
+        if (_events[eventId].organizer != msg.sender) revert ITicketPlatform.NotOrganizer();
+        _;
+    }
+
     modifier ticketExists(uint256 tokenId) {
         if (_nft.eventOf(tokenId) == 0) revert ITicketPlatform.TicketNotFound();
         _;
@@ -94,7 +104,13 @@ contract TicketPlatform is Ownable, ReentrancyGuard {
     }
 
     /// @notice Cumpără un bilet la prețul inițial. Suma trimisă trebuie să fie exact prețul.
-    function buyTicket(uint256 eventId) external payable eventExists(eventId) returns (uint256 tokenId) {
+    function buyTicket(uint256 eventId)
+        external
+        payable
+        eventExists(eventId)
+        eventActive(eventId)
+        returns (uint256 tokenId)
+    {
         ITicketPlatform.EventData storage e = _events[eventId];
         uint256 price = e.price;
 
@@ -112,7 +128,12 @@ contract TicketPlatform is Ownable, ReentrancyGuard {
     }
 
     /// @notice Pune biletul la vânzare sau îi schimbă prețul. Biletul rămâne la vânzător până la plată.
-    function listTicket(uint256 tokenId, uint256 price) external ticketExists(tokenId) onlyTicketHolder(tokenId) {
+    function listTicket(uint256 tokenId, uint256 price)
+        external
+        ticketExists(tokenId)
+        onlyTicketHolder(tokenId)
+        eventActive(_nft.eventOf(tokenId))
+    {
         uint256 eventId = _nft.eventOf(tokenId);
         ITicketPlatform.EventData storage e = _events[eventId];
         if (block.timestamp >= e.endsAt) revert ITicketPlatform.EventHasEnded();
@@ -131,7 +152,7 @@ contract TicketPlatform is Ownable, ReentrancyGuard {
     }
 
     /// @notice Cumpără un bilet revândut. Suma i se trece vânzătorului în cont, pentru retragere.
-    function buyResale(uint256 tokenId) external payable ticketExists(tokenId) {
+    function buyResale(uint256 tokenId) external payable ticketExists(tokenId) eventActive(_nft.eventOf(tokenId)) {
         uint256 eventId = _nft.eventOf(tokenId);
         if (block.timestamp >= _events[eventId].endsAt) revert ITicketPlatform.EventHasEnded();
 
@@ -146,6 +167,39 @@ contract TicketPlatform is Ownable, ReentrancyGuard {
 
         _nft.platformTransfer(seller, msg.sender, tokenId);
         emit ITicketPlatform.TicketResold(eventId, tokenId, seller, msg.sender, price);
+    }
+
+    /// @notice Anulează evenimentul. Din acest moment, fiecare deținător își poate cere banii.
+    function cancelEvent(uint256 eventId) external eventExists(eventId) onlyOrganizer(eventId) eventActive(eventId) {
+        ITicketPlatform.EventData storage e = _events[eventId];
+        if (block.timestamp >= e.endsAt) revert ITicketPlatform.EventHasEnded();
+        e.cancelled = true;
+        emit ITicketPlatform.EventCancelled(eventId);
+    }
+
+    /// @notice Trece prețul inițial în contul deținătorului actual. Diferența plătită la revânzare
+    ///         a ajuns deja la vânzător și nu se returnează.
+    function claimRefund(uint256 tokenId) external ticketExists(tokenId) onlyTicketHolder(tokenId) {
+        uint256 eventId = _nft.eventOf(tokenId);
+        ITicketPlatform.EventData storage e = _events[eventId];
+        if (!e.cancelled) revert ITicketPlatform.EventNotCancelled();
+        if (_tickets[tokenId].refunded) revert ITicketPlatform.AlreadyRefunded();
+
+        _tickets[tokenId].refunded = true;
+        _credit(msg.sender, e.price);
+        emit ITicketPlatform.RefundClaimed(eventId, tokenId, msg.sender, e.price);
+    }
+
+    /// @notice Trece încasările din vânzarea inițială în contul organizatorului, după final.
+    function claimProceeds(uint256 eventId) external eventExists(eventId) onlyOrganizer(eventId) eventActive(eventId) {
+        ITicketPlatform.EventData storage e = _events[eventId];
+        if (block.timestamp < e.endsAt) revert ITicketPlatform.EventNotEnded();
+        if (e.proceedsClaimed) revert ITicketPlatform.AlreadyClaimed();
+
+        e.proceedsClaimed = true;
+        uint256 amount = e.price * e.sold;
+        _credit(msg.sender, amount);
+        emit ITicketPlatform.ProceedsClaimed(eventId, msg.sender, amount);
     }
 
     /// @notice Withdrawal Pattern: fiecare își retrage singur banii, deci un cont care refuză ETH
