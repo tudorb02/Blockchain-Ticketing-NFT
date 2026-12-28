@@ -3,6 +3,8 @@ pragma solidity ^0.8.24;
 
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
+import {EIP712} from "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
 import {ITicketPlatform} from "./interfaces/ITicketPlatform.sol";
 import {PriceLib} from "./libraries/PriceLib.sol";
 import {TicketNFT} from "./TicketNFT.sol";
@@ -11,7 +13,7 @@ import {TicketNFT} from "./TicketNFT.sol";
 /// @notice Creează evenimente și vinde bilete. Banii rămân în contract, ca rambursarea să fie mereu posibilă.
 /// @dev Va moșteni `ITicketPlatform` când toate funcțiile din interfață sunt scrise (etapele 2-5).
 ///      Până atunci, testele îl apelează prin interfață, ca semnăturile să rămână identice.
-contract TicketPlatform is Ownable, ReentrancyGuard {
+contract TicketPlatform is Ownable, EIP712, ReentrancyGuard {
     struct TicketState {
         uint256 listingPrice; // 0 = nu este la vânzare
         bool used;
@@ -20,6 +22,11 @@ contract TicketPlatform is Ownable, ReentrancyGuard {
 
     uint16 private constant MIN_RESALE_BPS = 10_000; // 100%
     uint16 private constant MAX_RESALE_BPS = 12_500; // 125%
+
+    uint256 private constant ENTRY_OPENS_BEFORE = 2 hours;
+    /// Aplicația cere semnături valabile 2 minute; minutul în plus acoperă diferențele de ceas.
+    uint256 private constant MAX_SIGNATURE_AGE = 3 minutes;
+    bytes32 private constant CHECK_IN_TYPEHASH = keccak256("CheckIn(uint256 tokenId,uint256 deadline)");
 
     TicketNFT private immutable _nft;
 
@@ -67,7 +74,7 @@ contract TicketPlatform is Ownable, ReentrancyGuard {
         _;
     }
 
-    constructor() Ownable(msg.sender) {
+    constructor() Ownable(msg.sender) EIP712("TicketPlatform", "1") {
         _nft = new TicketNFT(address(this));
     }
 
@@ -138,6 +145,8 @@ contract TicketPlatform is Ownable, ReentrancyGuard {
         ITicketPlatform.EventData storage e = _events[eventId];
         if (block.timestamp >= e.endsAt) revert ITicketPlatform.EventHasEnded();
 
+        if (_tickets[tokenId].used) revert ITicketPlatform.TicketAlreadyUsed();
+
         uint256 maxPrice = PriceLib.maxResalePrice(e.price, e.maxResaleBps);
         if (price == 0 || price > maxPrice) revert ITicketPlatform.InvalidResalePrice(maxPrice);
 
@@ -167,6 +176,20 @@ contract TicketPlatform is Ownable, ReentrancyGuard {
 
         _nft.platformTransfer(seller, msg.sender, tokenId);
         emit ITicketPlatform.TicketResold(eventId, tokenId, seller, msg.sender, price);
+    }
+
+    /// @notice Marchează biletul ca folosit, dacă semnătura este a deținătorului actual.
+    function checkIn(uint256 tokenId, uint256 deadline, bytes calldata signature)
+        external
+        ticketExists(tokenId)
+        onlyOrganizer(_nft.eventOf(tokenId))
+    {
+        ITicketPlatform.CheckInStatus status = verifyCheckIn(tokenId, deadline, signature);
+        if (status != ITicketPlatform.CheckInStatus.Valid) revert ITicketPlatform.CheckInRejected(status);
+
+        _tickets[tokenId].used = true;
+        delete _tickets[tokenId].listingPrice;
+        emit ITicketPlatform.CheckedIn(_nft.eventOf(tokenId), tokenId, _nft.ownerOf(tokenId));
     }
 
     /// @notice Anulează evenimentul. Din acest moment, fiecare deținător își poate cere banii.
@@ -236,6 +259,32 @@ contract TicketPlatform is Ownable, ReentrancyGuard {
             used: t.used,
             refunded: t.refunded
         });
+    }
+
+    /// @notice Verifică gratuit un cod de intrare, fără să marcheze biletul.
+    function verifyCheckIn(uint256 tokenId, uint256 deadline, bytes calldata signature)
+        public
+        view
+        returns (ITicketPlatform.CheckInStatus)
+    {
+        uint256 eventId = _nft.eventOf(tokenId);
+        if (eventId == 0) return ITicketPlatform.CheckInStatus.TicketNotFound;
+
+        ITicketPlatform.EventData storage e = _events[eventId];
+        if (e.cancelled) return ITicketPlatform.CheckInStatus.EventCancelled;
+        if (block.timestamp + ENTRY_OPENS_BEFORE < e.startsAt) return ITicketPlatform.CheckInStatus.NotOpenYet;
+        if (block.timestamp >= e.endsAt) return ITicketPlatform.CheckInStatus.EventEnded;
+        if (_tickets[tokenId].used) return ITicketPlatform.CheckInStatus.AlreadyUsed;
+        if (deadline < block.timestamp || deadline > block.timestamp + MAX_SIGNATURE_AGE) {
+            return ITicketPlatform.CheckInStatus.InvalidDeadline;
+        }
+
+        bytes32 digest = _hashTypedDataV4(keccak256(abi.encode(CHECK_IN_TYPEHASH, tokenId, deadline)));
+        (address signer, ECDSA.RecoverError err,) = ECDSA.tryRecover(digest, signature);
+        if (err != ECDSA.RecoverError.NoError || signer != _nft.ownerOf(tokenId)) {
+            return ITicketPlatform.CheckInStatus.WrongSigner;
+        }
+        return ITicketPlatform.CheckInStatus.Valid;
     }
 
     function ticketsOfEvent(uint256 eventId) external view eventExists(eventId) returns (uint256[] memory) {
