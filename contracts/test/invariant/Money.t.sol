@@ -2,6 +2,7 @@
 pragma solidity ^0.8.24;
 
 import {Test} from "forge-std/Test.sol";
+import {MockV3Aggregator} from "@chainlink/contracts/src/v0.8/tests/MockV3Aggregator.sol";
 import {TicketPlatform} from "../../src/TicketPlatform.sol";
 import {TicketNFT} from "../../src/TicketNFT.sol";
 import {ITicketPlatform} from "../../src/interfaces/ITicketPlatform.sol";
@@ -141,7 +142,7 @@ contract MoneyInvariantTest is Test {
     PlatformHandler internal handler;
 
     function setUp() public {
-        platform = new TicketPlatform();
+        platform = new TicketPlatform(new MockV3Aggregator(8, 3_000e8), 1 hours);
         nft = TicketNFT(platform.nft());
         handler = new PlatformHandler(platform);
         platform.setOrganizerApproval(address(handler), true);

@@ -141,7 +141,7 @@ contract CheckInTest is PlatformTestBase {
     function test_SignatureIsBoundToEveryField() public {
         uint256 deadline = block.timestamp + 2 minutes;
         uint256 second = _buy(holder, eventId);
-        address otherPlatform = address(new TicketPlatform());
+        address otherPlatform = address(new TicketPlatform(priceFeed, MAX_PRICE_AGE));
         ITicketPlatform.CheckInStatus wrong = ITicketPlatform.CheckInStatus.WrongSigner;
 
         _expect(wrong, second, deadline, _sign(deadline));

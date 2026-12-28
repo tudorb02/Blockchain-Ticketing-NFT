@@ -2,6 +2,7 @@
 pragma solidity ^0.8.24;
 
 import {Test} from "forge-std/Test.sol";
+import {MockV3Aggregator} from "@chainlink/contracts/src/v0.8/tests/MockV3Aggregator.sol";
 import {TicketPlatform} from "../src/TicketPlatform.sol";
 import {TicketNFT} from "../src/TicketNFT.sol";
 import {ITicketPlatform} from "../src/interfaces/ITicketPlatform.sol";
@@ -9,17 +10,19 @@ import {ITicketPlatform} from "../src/interfaces/ITicketPlatform.sol";
 /// Shared setup: a platform, an approved organizer and two funded buyers.
 abstract contract PlatformTestBase is Test {
     uint256 internal constant PRICE = 0.05 ether;
+    uint256 internal constant MAX_PRICE_AGE = 1 hours;
 
-    /// Called through the interface, so a signature that differs from it fails the tests.
     ITicketPlatform internal platform;
     TicketNFT internal nft;
+    MockV3Aggregator internal priceFeed;
 
     address internal organizer = makeAddr("organizer");
     address internal ana = makeAddr("ana");
     address internal bogdan = makeAddr("bogdan");
 
     function setUp() public virtual {
-        platform = ITicketPlatform(address(new TicketPlatform()));
+        priceFeed = new MockV3Aggregator(8, 3_000e8);
+        platform = new TicketPlatform(priceFeed, MAX_PRICE_AGE);
         nft = TicketNFT(platform.nft());
         platform.setOrganizerApproval(organizer, true);
         vm.deal(ana, 10 ether);
