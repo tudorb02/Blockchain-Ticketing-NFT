@@ -76,6 +76,16 @@ contract TicketNFTTest is Test {
         vm.stopPrank();
     }
 
+    function test_RevertWhen_AccountApprovedForOneTicketTransfers() public {
+        uint256 tokenId = nft.mint(ana, 1);
+        vm.prank(ana);
+        nft.approve(bogdan, tokenId);
+
+        vm.prank(bogdan);
+        vm.expectRevert(ITicketNFT.TransferOnlyViaPlatform.selector);
+        nft.transferFrom(ana, bogdan, tokenId);
+    }
+
     function test_RevertWhen_ApprovedAccountTransfers() public {
         uint256 tokenId = nft.mint(ana, 1);
         vm.prank(ana);

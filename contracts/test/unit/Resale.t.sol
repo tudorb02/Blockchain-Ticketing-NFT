@@ -43,6 +43,18 @@ contract ResaleTest is PlatformTestBase {
         _list(price);
     }
 
+    function test_CapIsTheOneChosenByTheOrganizer() public {
+        ITicketPlatform.CreateEventParams memory p = _params();
+        p.maxResaleBps = 10_000;
+        uint256 id = _buy(ana, _create(p));
+
+        vm.startPrank(ana);
+        vm.expectRevert(abi.encodeWithSelector(ITicketPlatform.InvalidResalePrice.selector, PRICE));
+        platform.listTicket(id, PRICE + 1);
+        platform.listTicket(id, PRICE);
+        vm.stopPrank();
+    }
+
     function test_ListAgainChangesPrice() public {
         _list(MAX_PRICE);
         _list(PRICE);

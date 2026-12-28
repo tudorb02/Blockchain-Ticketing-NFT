@@ -83,6 +83,21 @@ contract CheckInTest is PlatformTestBase {
         platform.checkIn(tokenId, deadline, _sign(deadline));
     }
 
+    /// Losing the approval stops new events, not the ones already sold.
+    function test_RevokedOrganizerCanFinishTheEvent() public {
+        platform.setOrganizerApproval(organizer, false);
+        uint256 deadline = block.timestamp + 2 minutes;
+
+        vm.startPrank(organizer);
+        platform.checkIn(tokenId, deadline, _sign(deadline));
+        vm.warp(platform.getEvent(eventId).endsAt);
+        platform.claimProceeds(eventId);
+        vm.stopPrank();
+
+        assertTrue(platform.getTicket(tokenId).used);
+        assertEq(platform.pendingWithdrawals(organizer), PRICE);
+    }
+
     function test_UnknownTicket() public {
         uint256 deadline = block.timestamp + 2 minutes;
         assertEq(uint256(platform.verifyCheckIn(99, deadline, "")), 1);

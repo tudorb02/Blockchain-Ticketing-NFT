@@ -22,6 +22,8 @@ contract TicketPlatform is ITicketPlatform, Ownable, EIP712, ReentrancyGuard {
     uint16 private constant MIN_RESALE_BPS = 10_000; // 100%
     uint16 private constant MAX_RESALE_BPS = 12_500; // 125%
 
+    /// Oprește datele greșite, de exemplu în milisecunde, care ar bloca încasările.
+    uint256 private constant MAX_TIME_AHEAD = 730 days;
     uint256 private constant ENTRY_OPENS_BEFORE = 2 hours;
     /// Aplicația cere semnături valabile 2 minute; minutul în plus acoperă diferențele de ceas.
     uint256 private constant MAX_SIGNATURE_AGE = 3 minutes;
@@ -92,8 +94,9 @@ contract TicketPlatform is ITicketPlatform, Ownable, EIP712, ReentrancyGuard {
     function createEvent(CreateEventParams calldata params) external onlyApprovedOrganizer returns (uint256 eventId) {
         if (
             bytes(params.name).length == 0 || params.startsAt <= block.timestamp || params.endsAt <= params.startsAt
-                || params.price == 0 || params.capacity == 0 || params.maxPerWallet == 0
-                || params.maxResaleBps < MIN_RESALE_BPS || params.maxResaleBps > MAX_RESALE_BPS
+                || params.endsAt > block.timestamp + MAX_TIME_AHEAD || params.price == 0 || params.capacity == 0
+                || params.maxPerWallet == 0 || params.maxResaleBps < MIN_RESALE_BPS
+                || params.maxResaleBps > MAX_RESALE_BPS
         ) revert InvalidEventParams();
 
         eventId = ++eventCount;

@@ -88,6 +88,15 @@ contract TicketPlatformTest is PlatformTestBase {
         _expectInvalid(p);
     }
 
+    /// Catches timestamps sent in milliseconds, which would lock the proceeds for centuries.
+    function test_EventMustEndWithinTwoYears() public {
+        ITicketPlatform.CreateEventParams memory p = _params();
+        p.endsAt = uint64(block.timestamp + 730 days);
+        _create(p);
+        p.endsAt += 1;
+        _expectInvalid(p);
+    }
+
     function test_RevertWhen_PriceZero() public {
         ITicketPlatform.CreateEventParams memory p = _params();
         p.price = 0;
