@@ -21,7 +21,13 @@ git clone --recurse-submodules https://github.com/tudorb02/Blockchain-Ticketing-
 cd Blockchain-Ticketing-NFT
 ```
 
-Terminalul 1, rețeaua locală:
+Pe macOS sau Linux, o singură comandă pornește rețeaua, contractele și site-ul. `Ctrl+C` le oprește pe toate:
+
+```bash
+./scripts/blockchain up
+```
+
+Sau pas cu pas. Terminalul 1, rețeaua locală:
 
 ```bash
 anvil

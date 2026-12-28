@@ -1,0 +1,75 @@
+#!/bin/bash
+# blockchain up: pornește tot proiectul local (Anvil, contractele, site-ul). Ctrl+C oprește tot.
+set -euo pipefail
+
+if [ "${1:-}" != "up" ]; then
+  echo "Folosire: blockchain up"
+  exit 1
+fi
+
+cd "$(dirname "$(readlink -f "$0")")/.."
+export PATH="$PATH:$HOME/.foundry/bin"
+
+fail() {
+  echo "Eroare: $1" >&2
+  exit 1
+}
+
+command -v anvil >/dev/null && command -v forge >/dev/null || fail "lipsește Foundry. Instalează-l de la https://getfoundry.sh"
+command -v npm >/dev/null || fail "lipsește Node.js. Instalează-l de la https://nodejs.org"
+for port in 8545 5173; do
+  if lsof -nP -iTCP:$port -sTCP:LISTEN >/dev/null; then
+    fail "portul $port este ocupat. Probabil proiectul rulează deja în alt terminal."
+  fi
+done
+
+logs=$(mktemp -d)
+anvil_pid=""
+web_pid=""
+cleanup() {
+  trap - EXIT
+  [ -n "$web_pid" ] && kill "$web_pid" 2>/dev/null
+  [ -n "$anvil_pid" ] && kill "$anvil_pid" 2>/dev/null
+  rm -rf "$logs"
+}
+trap cleanup EXIT
+trap 'echo; echo "Am oprit tot."; exit 0' INT TERM HUP
+
+[ -f contracts/lib/forge-std/src/Test.sol ] || git submodule update --init --recursive
+
+echo "1/3 Pornesc rețeaua locală"
+anvil >"$logs/anvil.log" 2>&1 &
+anvil_pid=$!
+for _ in $(seq 50); do
+  grep -q "Listening on" "$logs/anvil.log" && break
+  kill -0 "$anvil_pid" 2>/dev/null || break
+  sleep 0.1
+done
+grep -q "Listening on" "$logs/anvil.log" || { cat "$logs/anvil.log"; fail "Anvil nu a pornit."; }
+
+echo "2/3 Public contractele"
+(cd contracts && forge script script/Deploy.s.sol --rpc-url http://127.0.0.1:8545 --broadcast \
+  --unlocked --sender 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266) >"$logs/deploy.log" 2>&1 ||
+  { cat "$logs/deploy.log"; fail "publicarea contractelor nu a mers."; }
+
+echo "3/3 Pornesc site-ul"
+cd web
+[ -d node_modules ] || npm ci
+npm run --silent sync-contracts
+
+# Cheile sunt cele publice de test, afișate de Anvil la fiecare pornire.
+key() { grep -E "^\($1\) 0x[0-9a-f]{64}$" "$logs/anvil.log" | cut -d' ' -f2; }
+cat <<TEXT
+
+Conturi de test pentru MetaMask (nu trimite niciodată ETH real la ele):
+  Organizator   $(key 0)
+  Spectator 1   $(key 1)
+  Spectator 2   $(key 2)
+
+Ctrl+C oprește tot. La următoarea pornire, rețeaua începe de la zero.
+TEXT
+
+# Rețeaua locală, chiar dacă web/.env.local este setat pe Sepolia.
+VITE_CHAIN_ID=31337 node_modules/.bin/vite --port 5173 --strictPort --clearScreen false --open &
+web_pid=$!
+wait "$web_pid"

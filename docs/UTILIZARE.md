@@ -22,6 +22,16 @@ Dacă ai clonat fără `--recurse-submodules`, rulează `git submodule update --
 
 ## 2. Pornește local
 
+Pe macOS sau Linux:
+
+```bash
+./scripts/blockchain up
+```
+
+Comanda pornește Anvil, publică contractele, pornește site-ul, îl deschide în browser și afișează cheile de test pentru MetaMask. `Ctrl+C` oprește tot. Ca să o poți rula de oriunde ca `blockchain up`, leag-o într-un folder din PATH, de exemplu `ln -s "$PWD/scripts/blockchain" ~/.local/bin/blockchain`.
+
+Aceiași pași, manual:
+
 Terminalul 1, lasă-l deschis:
 
 ```bash
