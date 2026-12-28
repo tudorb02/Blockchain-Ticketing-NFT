@@ -18,11 +18,15 @@ export const useTransaction = () => useContext(TransactionContext);
 export function TransactionProvider({ children }) {
   const { account } = useWallet();
   const [request, setRequest] = useState(null);
-  const open = useCallback((details) => setRequest({ ...details, account }), [account]);
+  // id nou la fiecare deschidere, deci un dialog deschis imediat după altul pornește de la zero.
+  const open = useCallback(
+    (details) => setRequest((previous) => ({ ...details, account, id: (previous?.id ?? 0) + 1 })),
+    [account],
+  );
   return (
     <TransactionContext value={open}>
       {children}
-      {request && <TransactionDialog request={request} onClose={() => setRequest(null)} />}
+      {request && <TransactionDialog key={request.id} request={request} onClose={() => setRequest(null)} />}
     </TransactionContext>
   );
 }

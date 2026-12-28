@@ -146,6 +146,18 @@ test('rețeaua greșită este semnalată și se poate schimba', async ({ openAs,
   await expect(page.getByText('MetaMask e pe altă rețea.')).toHaveCount(0);
 });
 
+test('contul schimbat cu dialogul deschis: nu se poate semna din greșeală cu alt cont', async ({ openAs, chain }) => {
+  const eventId = await chain.createEvent();
+  const page = await openAs('ana', `/eveniment/${eventId}`);
+  await buyButton(page).click();
+  const dialog = page.getByRole('dialog');
+  const sign = dialog.getByRole('button', { name: 'Semnează în MetaMask' });
+  await expect(sign).toBeVisible();
+  await page.evaluate((account) => window.testWallet.switchAccount(account), ACCOUNTS.mihai);
+  await expect(dialog.getByRole('alert')).toContainText('Ai schimbat contul între timp');
+  await expect(sign).toHaveCount(0);
+});
+
 test('un eveniment inexistent și o pagină inexistentă au mesaje clare', async ({ openAs }) => {
   const page = await openAs(null, '/eveniment/9999');
   await expect(page.getByRole('alert')).toContainText('Evenimentul nu există');

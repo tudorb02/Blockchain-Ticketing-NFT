@@ -9,7 +9,8 @@ export default defineConfig({
   timeout: 30_000,
   expect: {
     timeout: 8_000,
-    toHaveScreenshot: { animations: 'disabled', maxDiffPixelRatio: 0.002 },
+    // Pragul implicit de culoare (0.2) nu observă nici schimbarea culorii de accent.
+    toHaveScreenshot: { animations: 'disabled', threshold: 0.05, maxDiffPixels: 50 },
   },
   snapshotPathTemplate: '{testDir}/imagini/{arg}{ext}',
   use: {

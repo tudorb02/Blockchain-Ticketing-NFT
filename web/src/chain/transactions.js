@@ -33,7 +33,9 @@ export async function estimateCost({ method, args = [], value = 0n }, from) {
 export async function sendTransaction({ method, args = [], value = 0n }, { from, gasLimit, onStatus }) {
   onStatus({ status: 'signing' });
   const signer = await getSigner(from);
-  const tx = await platform.connect(signer)[method](...args, { value, gasLimit });
+  // Nu apelăm direct platform.connect(signer)[method](): răspunsul acela pierde blocul de start,
+  // iar tx.wait() nu ar mai observa o tranzacție accelerată sau anulată din MetaMask.
+  const tx = await signer.sendTransaction(await platform[method].populateTransaction(...args, { value, gasLimit }));
   onStatus({ status: 'sent', hash: tx.hash });
   const hash = await waitForConfirmation(tx, signer.provider, onStatus);
   checkNow(); // paginile se actualizează imediat, prin evenimentele contractului

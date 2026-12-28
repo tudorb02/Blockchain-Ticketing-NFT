@@ -86,7 +86,7 @@ export default function CreateEventForm() {
           label="Preț maxim la revânzare, în %"
           hint="Din prețul inițial, între 100 și 125"
           inputMode="numeric"
-          defaultValue="110"
+          defaultValue="125"
           error={errors.maxResalePercent}
           autoComplete="off"
         />
