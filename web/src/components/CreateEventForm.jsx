@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { parseIpfsUri, uploadMetadata } from '../chain/ipfs';
 import { checkPoster, readEventForm } from '../eventForm';
-import { formatEth } from '../format';
+import { formatDate, formatEth, formatNumber, formatTime } from '../format';
 import { useChain } from '../state/ChainProvider';
 import Field from './Field';
 import { useTransaction } from './TransactionDialog';
+
+const formatMoment = (seconds) => `${formatDate(seconds)}, ora ${formatTime(seconds)}`;
 
 export default function CreateEventForm() {
   const { now } = useChain();
@@ -48,10 +50,10 @@ export default function CreateEventForm() {
     }
     openTransaction({
       title: `Publici ${params.name}`,
-      note: 'Datele, prețul și regulile nu mai pot fi schimbate după publicare.',
+      note: `Începe ${formatMoment(params.startsAt)} și se termină ${formatMoment(params.endsAt)}. Datele, prețul și regulile nu mai pot fi schimbate după publicare.`,
       done: 'Evenimentul e în program și biletele se vând.',
       steps: [
-        { label: `${params.capacity} × ${formatEth(params.price)}`, method: 'createEvent', args: [params] },
+        { label: `${formatNumber(params.capacity)} × ${formatEth(params.price)}`, method: 'createEvent', args: [params] },
       ],
       onDone: () => {
         form.reset();

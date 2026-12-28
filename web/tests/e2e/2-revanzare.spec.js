@@ -26,7 +26,7 @@ test('revânzarea completă: listare, preț schimbat, cumpărare din altă ferea
   const price = seller.getByLabel('Preț în ETH');
   await price.fill('0,13');
   await seller.getByRole('button', { name: 'Pune la vânzare' }).click();
-  await expect(price).toHaveAccessibleDescription(/între 0 și 0,125 ETH/);
+  await expect(price).toHaveAccessibleDescription(/între 0 și 0,125\sETH/);
   await expect(price).toBeFocused();
   await expect(seller.getByRole('dialog')).toHaveCount(0);
 
@@ -43,7 +43,7 @@ test('revânzarea completă: listare, preț schimbat, cumpărare din altă ferea
 
   const row = buyer.getByRole('listitem').filter({ hasText: `Biletul nr. ${tokenId}` });
   await expect(row).toContainText('0,125 ETH');
-  await expect(buyer.getByText(/primești înapoi doar prețul inițial, 0,1 ETH/)).toBeVisible();
+  await expect(buyer.getByText(/primești înapoi doar prețul inițial, 0,1\sETH/)).toBeVisible();
   await row.getByRole('button', { name: /Cumpără/ }).click();
   await expect(buyer.getByRole('dialog')).toContainText('primești înapoi prețul inițial: 0,1 ETH');
   await signTransaction(buyer);

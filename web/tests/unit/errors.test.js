@@ -13,7 +13,7 @@ test('fiecare eroare din contract are un mesaj în română', () => {
 
 test('eroarea este decodată din datele brute, oriunde le pune portofelul', () => {
   const data = platform.interface.encodeErrorResult('InvalidResalePrice', [62_500_000_000_000_000n]);
-  const expected = 'Prețul nu este permis. Alege o sumă între 0 și 0,0625 ETH.';
+  const expected = 'Prețul nu este permis. Alege o sumă între 0 și 0,0625\u00a0ETH.';
   expect(describeError({ data })).toBe(expected);
   expect(describeError({ info: { error: { data } } })).toBe(expected);
   expect(describeError({ info: { error: { data: { data } } } })).toBe(expected);

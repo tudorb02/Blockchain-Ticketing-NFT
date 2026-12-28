@@ -7,7 +7,7 @@
 | Contracte: unitare, fuzz, invarianți, stres | `forge test` în `contracts/` | 89 din 89 |
 | Contracte: încărcare pe Anvil | `node stress/load.mjs` în `contracts/` | toate verificările trec |
 | Site: unitare | `npm test` în `web/` | 89 din 89 |
-| Site: în browser | `npm run e2e` în `web/` | 59 din 59 |
+| Site: în browser | `npm run e2e` în `web/` | 66 din 66 |
 
 Contractele și site-ul sunt verificate și de GitHub Actions la fiecare push. Testele vizuale și cel de stres al interfeței rulează doar local.
 
@@ -77,12 +77,14 @@ npm run e2e
 
 Pentru `npm run e2e`, `forge` și `anvil` trebuie să fie în PATH. Testele pornesc propriul Anvil și propriul site, pe alte porturi, și publică contractele reale. Portofelul este simulat, dar tranzacțiile și semnăturile sunt reale.
 
+Toată suita durează aproximativ 2 minute. Pentru mai puțin, rulează grupuri în paralel, fiecare cu alt `E2E_SLOT` (are porturile lui): `E2E_SLOT=1 npx playwright test 1- 2-` într-un terminal, `E2E_SLOT=2 npx playwright test 3- 4-` în altul.
+
 | Fișier | Ce verifică |
 |---|---|
-| [1-cumparare](../web/tests/e2e/1-cumparare.spec.js) | conectare, cumpărare, refuz, fonduri insuficiente, rețea greșită, două ferestre deodată |
+| [1-cumparare](../web/tests/e2e/1-cumparare.spec.js) | conectare, cumpărare, refuz, fonduri insuficiente, rețea greșită, două ferestre deodată, reîncărcare în timpul unei tranzacții |
 | [2-revanzare](../web/tests/e2e/2-revanzare.spec.js) | listare, schimbarea prețului, cumpărare, retragerea banilor |
 | [3-organizator](../web/tests/e2e/3-organizator.spec.js) | creare, aprobare, anulare, rambursare în doi pași, încasări |
-| [4-intrare](../web/tests/e2e/4-intrare.spec.js) | codul semnat, citirea QR, toate motivele de refuz |
+| [4-intrare](../web/tests/e2e/4-intrare.spec.js) | codul semnat, citirea QR, toate motivele de refuz, același cod prezentat de două ori |
 | [5-erori-ipfs](../web/tests/e2e/5-erori-ipfs.spec.js) | nod căzut, tranzacții înlocuite, metadate lipsă sau rău intenționate |
 | [accesibilitate](../web/tests/e2e/accesibilitate.spec.js) | WCAG 2.2 AA la 1440 și 320 px, cumpărare doar cu tastatura |
 | [visual](../web/tests/e2e/visual.spec.js) | compară paginile cu imaginile aprobate din [imagini/](../web/tests/e2e/imagini), pe desktop și mobil |

@@ -2,15 +2,15 @@ import { describe, expect, test } from 'vitest';
 import { countOf, formatEth, formatEthShort, formatUsd, parseEth } from '../../src/format';
 
 test('sumele se afișează cu virgulă și fără zerouri în plus', () => {
-  expect(formatEth(10n ** 18n)).toBe('1 ETH');
-  expect(formatEth(62_500_000_000_000_000n)).toBe('0,0625 ETH');
-  expect(formatEth(1n)).toBe('0,000000000000000001 ETH');
+  expect(formatEth(10n ** 18n)).toBe('1\u00a0ETH');
+  expect(formatEth(62_500_000_000_000_000n)).toBe('0,0625\u00a0ETH');
+  expect(formatEth(1n)).toBe('0,000000000000000001\u00a0ETH');
 });
 
 test('soldul se taie la 6 zecimale, fără să pară zero când nu e', () => {
-  expect(formatEthShort(1_234_567_899_999_999_999n)).toBe('1,234567 ETH');
-  expect(formatEthShort(0n)).toBe('0 ETH');
-  expect(formatEthShort(5n)).toBe('sub 0,000001 ETH');
+  expect(formatEthShort(1_234_567_899_999_999_999n)).toBe('1,234567\u00a0ETH');
+  expect(formatEthShort(0n)).toBe('0\u00a0ETH');
+  expect(formatEthShort(5n)).toBe('sub 0,000001\u00a0ETH');
 });
 
 test('valoarea în dolari pornește de la cenți pe ETH', () => {

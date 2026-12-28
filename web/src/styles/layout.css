@@ -70,11 +70,19 @@
   line-height: 1.3;
 }
 
+/* Mesajele se văd și când pagina e derulată, de exemplu la refuzul conectării de pe telefon. */
+.notices {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
 .notices p {
   padding: 0.75rem 1rem;
   margin-bottom: 0.75rem;
   border-left: 4px solid var(--ink);
   background: var(--paper);
+  box-shadow: 0 6px 20px rgb(20 32 28 / 0.18); /* se desprinde de panourile albe de sub el */
 }
 
 .page {

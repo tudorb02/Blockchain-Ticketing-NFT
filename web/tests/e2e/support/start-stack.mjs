@@ -3,11 +3,10 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { ACCOUNTS, ANVIL_PORT, RPC_URL, WEB_PORT } from './config.mjs';
+import { ACCOUNTS, ANVIL_PORT, RPC_URL, TEMP_DIR as temp, WEB_PORT } from './config.mjs';
 
 const web = fileURLToPath(new URL('../../../', import.meta.url));
 const contracts = fileURLToPath(new URL('../../../../contracts/', import.meta.url));
-const temp = `${web}.e2e`;
 
 const children = [];
 const run = (command, args, options) => {

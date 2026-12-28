@@ -1,4 +1,4 @@
-import { useParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { getEvent, getResaleTickets, platform } from '../chain/contracts';
 import { describeError } from '../chain/errors';
 import ConnectButton from '../components/ConnectButton';
@@ -6,7 +6,7 @@ import Message from '../components/Message';
 import Poster from '../components/Poster';
 import { useTransaction } from '../components/TransactionDialog';
 import { getEventStatus, getMaxResalePrice } from '../eventStatus';
-import { countOf, formatDate, formatEth, formatTime, formatUsd, shortAddress } from '../format';
+import { countOf, formatDate, formatEth, formatNumber, formatTime, formatUsd, shortAddress } from '../format';
 import { useChain } from '../state/ChainProvider';
 import { useWallet } from '../state/WalletProvider';
 import { useChainData } from '../state/useChainData';
@@ -20,12 +20,21 @@ export default function EventPage() {
     `event-${eventId}`,
     (log) => Number(log.args.eventId) === eventId,
   );
-  if (error) return <Message title="Evenimentul nu poate fi afișat" role="alert">{describeError(error)}</Message>;
+  if (error) {
+    return (
+      <Message title="Evenimentul nu poate fi afișat" role="alert">
+        {describeError(error)} <Link to="/">Vezi evenimentele</Link>
+      </Message>
+    );
+  }
   if (!event) return <Message title="Se încarcă evenimentul…" role="status" />;
   return <EventDetails event={event} />;
 }
 
+const isOver = (event, now) => event.cancelled || now >= event.endsAt;
+
 function EventDetails({ event }) {
+  const { now } = useChain();
   const metadata = useMetadata(event.metadataURI);
   return (
     <>
@@ -35,6 +44,7 @@ function EventDetails({ event }) {
           <Poster event={event} metadata={metadata} eager />
         </div>
         <div className="event__info">
+          {isOver(event, now) && <p className="event__status">{getEventStatus(event, now).text}</p>}
           <h1>{event.name}</h1>
           <p className="event__when">
             {formatDate(event.startsAt)}, {formatTime(event.startsAt)}–{formatTime(event.endsAt)}
@@ -55,17 +65,20 @@ function EventDetails({ event }) {
 function BuyPanel({ event }) {
   const { now, centsPerEth } = useChain();
   const status = getEventStatus(event, now);
+  const seats = event.capacity - event.sold;
   return (
     <section className="buy ticket" aria-labelledby="buy-title">
       <div className="ticket__main">
         <h2 id="buy-title">Un bilet</h2>
         <dl className="rules">
-          <div>
-            <dt>Locuri</dt>
-            <dd>
-              {event.capacity - event.sold} libere din {event.capacity}
-            </dd>
-          </div>
+          {!isOver(event, now) && (
+            <div>
+              <dt>Locuri</dt>
+              <dd>
+                {seats === 1 ? '1 liber' : `${formatNumber(seats)} libere`} din {formatNumber(event.capacity)}
+              </dd>
+            </div>
+          )}
           <div>
             <dt>Limită</dt>
             <dd>{countOf(event.maxPerWallet, 'bilet', 'bilete')} pentru un cont</dd>
@@ -91,8 +104,11 @@ function BuyPanel({ event }) {
   );
 }
 
+const MY_TICKETS = <Link to="/biletele-mele">Biletele mele</Link>;
+const BOUGHT = <>Biletul e al tău. Îl găsești în {MY_TICKETS}.</>;
+
 const CLOSED_REASON = {
-  cancelled: 'Evenimentul a fost anulat. Dacă ai bilet, cere banii înapoi din „Biletele mele”.',
+  cancelled: <>Evenimentul a fost anulat. Dacă ai bilet, cere banii înapoi din {MY_TICKETS}.</>,
   ended: 'Evenimentul s-a încheiat.',
   started: 'Vânzarea s-a închis la începerea evenimentului.',
   'sold-out': 'Mai jos vezi dacă cineva își revinde biletul.',
@@ -126,7 +142,7 @@ function BuyButton({ event }) {
       onClick={() =>
         openTransaction({
           title: `Bilet la ${event.name}`,
-          done: 'Biletul e al tău. Îl găsești în „Biletele mele”.',
+          done: BOUGHT,
           steps: [{ label: 'Cumperi un bilet', method: 'buyTicket', args: [event.id], value: event.price }],
         })
       }
@@ -146,7 +162,7 @@ function Resale({ event }) {
     (log) => RESALE_LOGS.includes(log.name) && Number(log.args.eventId) === event.id,
   );
   // După anulare, contractul poate păstra prețuri vechi: nu mai arătăm nimic de vânzare.
-  if (event.cancelled || now >= event.endsAt) return null;
+  if (isOver(event, now)) return null;
 
   return (
     <section className="resale" aria-labelledby="resale-title">
@@ -192,7 +208,7 @@ function ResaleRow({ event, ticket }) {
             openTransaction({
               title: `Biletul nr. ${ticket.id} la ${event.name}`,
               note: `Dacă evenimentul se anulează, primești înapoi prețul inițial: ${formatEth(event.price)}.`,
-              done: 'Biletul e al tău. Îl găsești în „Biletele mele”.',
+              done: BOUGHT,
               steps: [
                 {
                   label: 'Cumperi de la alt spectator',

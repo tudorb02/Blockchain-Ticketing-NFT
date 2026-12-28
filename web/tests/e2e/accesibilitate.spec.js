@@ -106,7 +106,9 @@ test('se poate cumpăra un bilet doar cu tastatura, iar focusul revine la buton'
   await page.keyboard.press('Tab'); // de la "Închide" la "Semnează"
   await expect(sign).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('dialog').getByRole('status')).toContainText('Confirmată');
+  const status = page.getByRole('dialog').getByRole('status');
+  await expect(status).toContainText('Confirmată');
+  await expect(status).toBeFocused(); // butonul „Semnează” a dispărut, dar tastatura nu își pierde locul
   expect((await chain.getEvent(eventId)).sold).toBe(1n);
 });
 
@@ -115,4 +117,13 @@ test('la schimbarea paginii, focusul trece la conținutul nou', async ({ openAs 
   await page.getByRole('link', { name: 'Biletele mele' }).click();
   await expect(page.getByRole('main')).toBeFocused();
   await expect(page).toHaveTitle('Biletele mele · Cotor');
+});
+
+test('când butonul de la care a pornit plata a dispărut, focusul trece la conținut', async ({ openAs, chain }) => {
+  const eventId = await chain.createEvent({ maxPerWallet: 1 });
+  const page = await openAs('ana', `/eveniment/${eventId}`);
+  await page.getByRole('button', { name: 'Cumpără biletul', exact: true }).click();
+  await signTransaction(page);
+  await expect(page.getByText('limita pentru un cont')).toBeVisible();
+  await expect(page.getByRole('main')).toBeFocused();
 });

@@ -100,27 +100,12 @@ function RefundStub({ ticket, pending }) {
   const openTransaction = useTransaction();
   const price = formatEth(ticket.event.price);
 
-  if (ticket.refunded && !pending) return <State title="Rambursat">Ai primit înapoi {price}.</State>;
-
-  // Dacă utilizatorul s-a oprit după primul pas, îl reia de la al doilea.
   if (ticket.refunded) {
+    // Contractul ține o singură sumă de retras pentru tot contul, deci nu știm dacă banii din ea sunt de aici.
     return (
-      <>
-        <State title="Aproape gata">Pasul 2 din 2: retrage banii în contul tău.</State>
-        <button
-          type="button"
-          className="button"
-          onClick={() =>
-            openTransaction({
-              title: 'Pasul 2 din 2: retrage banii',
-              done: `Ai primit ${formatEth(pending)}.`,
-              steps: [WITHDRAW_STEP],
-            })
-          }
-        >
-          Retrage banii
-        </button>
-      </>
+      <State title="Rambursat">
+        {pending ? `Dacă nu ai retras încă suma de ${price}, o găsești sus, la „Bani de retras”.` : `Ai primit înapoi ${price}.`}
+      </State>
     );
   }
 

@@ -1,5 +1,10 @@
-export const ANVIL_PORT = '18545';
-export const WEB_PORT = '5199';
+import { fileURLToPath } from 'node:url';
+
+// E2E_SLOT=1, 2… dă porturi și foldere separate, ca mai multe grupuri de teste să ruleze în paralel.
+const SLOT = Number(process.env.E2E_SLOT ?? 0);
+export const ANVIL_PORT = String(18545 + SLOT);
+export const WEB_PORT = String(5199 + SLOT);
+export const TEMP_DIR = fileURLToPath(new URL(`../../../.e2e/${SLOT}`, import.meta.url));
 export const RPC_URL = `http://127.0.0.1:${ANVIL_PORT}`;
 
 // Conturile publice de test ale Anvil. Primul publică platforma, deci e și administrator.

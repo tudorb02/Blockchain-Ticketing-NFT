@@ -30,7 +30,7 @@ function GeneratedPoster({ event }) {
   const centerX = 20 + pick(1, 50);
   const centerY = 25 + pick(3, 40);
   return (
-    <svg className="poster poster--generated" viewBox="0 0 90 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <svg className="poster poster--generated" viewBox="0 0 90 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <rect width="90" height="120" />
       {Array.from({ length: 7 }, (_, index) => (
         <circle key={index} cx={centerX} cy={centerY} r={6 + index * (8 + pick(2, 5))} />

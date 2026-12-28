@@ -6,7 +6,7 @@ import Message from '../components/Message';
 import Poster from '../components/Poster';
 import Ticket from '../components/Ticket';
 import { getEventStatus } from '../eventStatus';
-import { countOf, formatDay, formatEth, formatMonth, formatTime, formatUsd, formatWeekday } from '../format';
+import { countOf, formatDay, formatEth, formatMonth, formatNumber, formatTime, formatUsd, formatWeekday } from '../format';
 import { useChain } from '../state/ChainProvider';
 import { useChainData } from '../state/useChainData';
 import { useMetadata } from '../state/useMetadata';
@@ -32,7 +32,8 @@ export default function EventsPage() {
   const upcoming = events.filter((event) => event.endsAt > now).sort((a, b) => a.startsAt - b.startsAt);
   const featured = upcoming.find((event) => getEventStatus(event, now).key === 'on-sale');
   const others = upcoming.filter((event) => event !== featured);
-  const found = others.filter((event) => simplify(event.name).includes(simplify(query.trim())));
+  const search = simplify(query.trim());
+  const found = search ? upcoming.filter((event) => simplify(event.name).includes(search)) : others;
 
   return (
     <>
@@ -69,7 +70,7 @@ export default function EventsPage() {
           </ul>
           {found.length > visible && (
             <button type="button" className="button button--quiet" onClick={() => setVisible(visible + PAGE_SIZE)}>
-              Arată încă {Math.min(PAGE_SIZE, found.length - visible)} din {found.length - visible}
+              Arată încă {Math.min(PAGE_SIZE, found.length - visible)}
             </button>
           )}
         </section>
@@ -78,7 +79,8 @@ export default function EventsPage() {
   );
 }
 
-const seatsLeft = (event) => `${countOf(event.capacity - event.sold, 'loc liber', 'locuri libere')} din ${event.capacity}`;
+const seatsLeft = (event) =>
+  `${countOf(event.capacity - event.sold, 'loc liber', 'locuri libere')} din ${formatNumber(event.capacity)}`;
 
 function FeaturedStub({ event }) {
   const { centsPerEth } = useChain();

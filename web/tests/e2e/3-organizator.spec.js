@@ -129,10 +129,10 @@ test('rambursarea întreruptă după primul pas se reia de la al doilea', async 
   await dialog.getByRole('button', { name: 'Închide' }).click();
 
   await page.reload();
-  await expect(page.getByRole('article')).toContainText('Pasul 2 din 2');
-  await page.getByRole('article').getByRole('button', { name: 'Retrage banii' }).click();
+  await expect(page.getByRole('article')).toContainText('o găsești sus, la „Bani de retras”');
+  await page.getByRole('region', { name: 'Bani de retras' }).getByRole('button', { name: 'Retrage' }).click();
   await signTransaction(page);
-  await expect(page.getByRole('article')).toContainText('Rambursat');
+  await expect(page.getByRole('article')).toContainText('Ai primit înapoi 0,4 ETH');
   expect(await chain.platform.pendingWithdrawals(ACCOUNTS.ana)).toBe(0n);
 });
 
@@ -153,4 +153,20 @@ test('după sfârșit, organizatorul își cere încasările și le retrage', as
   await money.getByRole('button', { name: 'Retrage' }).click();
   await signTransaction(page);
   await expect(money).toHaveCount(0);
+});
+
+test('un bilet rambursat nu cere din nou retragerea când apar alți bani', async ({ openAs, chain }) => {
+  const cancelled = await chain.createEvent({ name: 'Festival', price: parseEther('0.4') });
+  const refunded = await chain.buy('ana', cancelled);
+  await chain.send('organizer', 'cancelEvent', [cancelled]);
+  await chain.send('ana', 'claimRefund', [refunded]);
+  await chain.send('ana', 'withdraw');
+  const other = await chain.buy('ana', await chain.createEvent({ price: parseEther('0.1') }));
+  await chain.send('ana', 'listTicket', [other, parseEther('0.1')]);
+  await chain.send('mihai', 'buyResale', [other], parseEther('0.1'));
+
+  const page = await openAs('ana', '/biletele-mele');
+  await expect(page.getByRole('region', { name: 'Bani de retras' })).toContainText('0,1 ETH');
+  await expect(page.getByRole('article')).toContainText('Rambursat');
+  await expect(page.getByRole('article').getByRole('button')).toHaveCount(0);
 });

@@ -89,7 +89,7 @@ for (const [size, viewport] of Object.entries(SIZES)) {
       await chain.buy('ana', event);
       await chain.rpc('anvil_setBalance', ACCOUNTS.organizer, '0x' + parseEther('100').toString(16));
       const page = await openAs('organizer', '/organizator', { viewport });
-      await expect(page.getByText('1 vândute din 10')).toBeVisible();
+      await expect(page.getByText('1 vândut din 10')).toBeVisible();
       await page.getByRole('radio', { name: /nodul meu IPFS/ }).check();
       await page.getByRole('button', { name: 'Publică evenimentul' }).click();
       const demoDates = page.locator('.own-event:not(:first-child) h3 + p');

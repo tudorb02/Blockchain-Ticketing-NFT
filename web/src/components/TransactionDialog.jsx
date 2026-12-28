@@ -1,7 +1,9 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useLocation } from 'react-router';
 import { NETWORK } from '../chain/config';
 import { describeError, NOT_ENOUGH_ETH } from '../chain/errors';
 import { estimateCost, sendTransaction } from '../chain/transactions';
+import { forgetTransaction, rememberTransaction } from '../state/useInterruptedTransaction';
 import { formatEth, formatEthShort, formatUsd, shortAddress } from '../format';
 import { useChain } from '../state/ChainProvider';
 import { useWallet } from '../state/WalletProvider';
@@ -15,6 +17,11 @@ const TransactionContext = createContext(null);
  */
 export const useTransaction = () => useContext(TransactionContext);
 
+/** Dacă elementul cu focus a dispărut, tastatura continuă din conținutul paginii, nu de la început. */
+function keepFocusInPage() {
+  if (document.activeElement === document.body) document.getElementById('continut')?.focus({ preventScroll: true });
+}
+
 export function TransactionProvider({ children }) {
   const { account } = useWallet();
   const [request, setRequest] = useState(null);
@@ -23,10 +30,17 @@ export function TransactionProvider({ children }) {
     (details) => setRequest((previous) => ({ ...details, account, id: (previous?.id ?? 0) + 1 })),
     [account],
   );
+  const close = () => {
+    setRequest(null);
+    // Browserul redă focusul butonului de la care am pornit. Datele noi îl pot scoate din pagină înainte
+    // de închidere sau imediat după, așa că verificăm de două ori.
+    keepFocusInPage();
+    setTimeout(keepFocusInPage, 1500);
+  };
   return (
     <TransactionContext value={open}>
       {children}
-      {request && <TransactionDialog key={request.id} request={request} onClose={() => setRequest(null)} />}
+      {request && <TransactionDialog key={request.id} request={request} onClose={close} />}
     </TransactionContext>
   );
 }
@@ -42,7 +56,10 @@ const STATUS_TEXT = {
 function TransactionDialog({ request, onClose }) {
   const { title, note, done, steps, onDone } = request;
   const { account, isWrongNetwork, fixNetwork } = useWallet();
+  const { pathname } = useLocation();
+  const [openedOn] = useState(pathname);
   const dialogRef = useRef(null);
+  const statusRef = useRef(null);
   const [stepIndex, setStepIndex] = useState(0);
   const [cost, setCost] = useState(null);
   const [progress, setProgress] = useState({ status: 'estimating' });
@@ -55,6 +72,21 @@ function TransactionDialog({ request, onClose }) {
   const accountChanged = account !== request.account;
 
   useEffect(() => dialogRef.current.showModal(), []);
+
+  // Butonul Înapoi al browserului: închidem dialogul, dar nu pierdem din ochi o tranzacție trimisă.
+  const handleNavigation = useEffectEvent(() => {
+    if (!isBusy) dialogRef.current.close();
+  });
+  useEffect(() => {
+    if (pathname !== openedOn) handleNavigation();
+  }, [pathname, openedOn]);
+
+  // Butonul apăsat dispare când se schimbă starea, deci mutăm focusul pe mesajul care îi ia locul.
+  useEffect(() => {
+    if (document.activeElement !== document.body && document.activeElement !== dialogRef.current) return;
+    statusRef.current.tabIndex = -1;
+    statusRef.current.focus();
+  }, [status]);
 
   useEffect(() => {
     let active = true;
@@ -87,6 +119,7 @@ function TransactionDialog({ request, onClose }) {
         gasLimit: cost.gasLimit,
         onStatus: (next) => {
           sentHash = next.hash;
+          if (sentHash) rememberTransaction(sentHash);
           setProgress(next);
         },
       });
@@ -100,6 +133,8 @@ function TransactionDialog({ request, onClose }) {
       }
     } catch (failure) {
       setProgress({ status: 'failed', error: describeError(failure), hash: sentHash });
+    } finally {
+      forgetTransaction();
     }
   }
 
@@ -122,7 +157,7 @@ function TransactionDialog({ request, onClose }) {
 
       {!isFinished && <Receipt step={step} cost={cost} account={request.account} />}
 
-      <div className={`status status--${status}`} role="status">
+      <div ref={statusRef} className={`status status--${status}`} role="status">
         <StatusText status={status} error={error} done={done} />
         {hash && <TransactionHash hash={hash} />}
       </div>

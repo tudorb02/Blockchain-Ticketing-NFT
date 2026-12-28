@@ -3,6 +3,7 @@ import { WEB_PORT } from './tests/e2e/support/config.mjs';
 
 export default defineConfig({
   testDir: 'tests/e2e',
+  outputDir: `test-results/${process.env.E2E_SLOT ?? 0}`,
   // Toate testele folosesc același lanț Anvil, deci rulează pe rând.
   workers: 1,
   forbidOnly: Boolean(process.env.CI),

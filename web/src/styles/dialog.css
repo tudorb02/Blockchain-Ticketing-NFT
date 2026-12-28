@@ -38,7 +38,12 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0.75rem;
-  margin-top: 1.25rem;
+  /* Pe ecrane mici conținutul derulează, dar butoanele rămân la vedere. */
+  position: sticky;
+  bottom: -1.75rem;
+  margin: 0.5rem -1.75rem -1.75rem;
+  padding: 0.75rem 1.75rem 1.75rem;
+  background: var(--paper);
 }
 
 .receipt {

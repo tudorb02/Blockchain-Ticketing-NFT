@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { NETWORK } from '../chain/config';
 import { formatEthShort, shortAddress } from '../format';
 import { useChain } from '../state/ChainProvider';
+import { useInterruptedTransaction } from '../state/useInterruptedTransaction';
 import { useWallet } from '../state/WalletProvider';
 import ConnectButton from './ConnectButton';
 
@@ -64,6 +65,7 @@ function Account() {
 function Notices() {
   const { online } = useChain();
   const { isWrongNetwork, fixNetwork, error } = useWallet();
+  const isInterrupted = useInterruptedTransaction();
   return (
     <div className="notices" role="status">
       {!online && <p>Nodul {NETWORK.name} nu răspunde. Datele de pe ecran pot fi vechi; reîncerc automat.</p>}
@@ -74,6 +76,9 @@ function Notices() {
             Treci pe {NETWORK.name}
           </button>
         </p>
+      )}
+      {isInterrupted && (
+        <p>Tranzacția trimisă înainte de reîncărcarea paginii încă așteaptă confirmarea. Nu o trimite din nou.</p>
       )}
       {error && <p>{error}</p>}
     </div>

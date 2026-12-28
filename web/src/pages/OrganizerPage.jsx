@@ -7,7 +7,7 @@ import CreateEventForm from '../components/CreateEventForm';
 import PendingMoney from '../components/PendingMoney';
 import { useTransaction } from '../components/TransactionDialog';
 import { getEventStatus, isCheckInOpen } from '../eventStatus';
-import { countOf, formatDate, formatEth, formatTime } from '../format';
+import { formatDate, formatEth, formatNumber, formatTime } from '../format';
 import { useChain } from '../state/ChainProvider';
 import { useWallet } from '../state/WalletProvider';
 import { useChainData } from '../state/useChainData';
@@ -103,7 +103,7 @@ function OwnEvent({ event }) {
       note: `Anularea e definitivă. ${
         event.sold === 0
           ? 'Nu s-a vândut niciun bilet.'
-          : `Cei care au ${countOf(event.sold, 'bilet', 'bilete')} își pot lua banii înapoi (${formatEth(income)} în total), iar tu nu mai primești încasările.`
+          : `Bilete vândute: ${formatNumber(event.sold)}. Posesorii își pot lua banii înapoi (${formatEth(income)} în total), iar tu nu mai primești încasările.`
       }`,
       done: 'Evenimentul e anulat. Posesorii își pot cere banii înapoi.',
       steps: [{ label: 'Anulezi evenimentul', method: 'cancelEvent', args: [event.id] }],
@@ -129,7 +129,7 @@ function OwnEvent({ event }) {
       <p>
         <strong>{status.text}</strong>
         <br />
-        {event.sold} vândute din {event.capacity}
+        {event.sold === 1 ? '1 vândut' : `${formatNumber(event.sold)} vândute`} din {formatNumber(event.capacity)}
       </p>
       <p>
         <strong>{formatEth(income)}</strong>

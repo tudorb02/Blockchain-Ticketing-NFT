@@ -183,3 +183,19 @@ test('fără acces la cameră, organizatorul află că poate lipi codul', async 
   await door.getByRole('button', { name: 'Scanează cu camera' }).click();
   await expect(door.getByRole('alert')).toContainText('lipește codul ca text');
 });
+
+test('același cod prezentat imediat a doua oară nu mai arată „Poate intra”', async ({ openAs, chain }) => {
+  await openEntrance(chain);
+  const holder = await openAs('ana', '/biletele-mele');
+  const door = await openAs('organizer', '/intrare');
+  const code = await showCode(holder);
+  await verifyCode(door, code);
+  await door.getByRole('button', { name: 'Confirmă intrarea' }).click();
+  await signTransaction(door);
+  await expect(verdict(door, 'Poate intra')).toBeVisible();
+
+  // Fără „Următorul bilet”: a doua persoană arată o captură a aceluiași cod.
+  await door.getByRole('button', { name: 'Verifică biletul' }).click();
+  await expect(verdict(door, 'Deja folosit')).toBeVisible();
+  await expect(door.getByText('Poate intra')).toHaveCount(0);
+});

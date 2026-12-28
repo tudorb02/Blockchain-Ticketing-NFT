@@ -53,30 +53,30 @@ Nu am folosit Proxy: un contract care poate fi înlocuit de administrator ar con
 | Cerința | Cum | Unde |
 |---|---|---|
 | Librărie web3 și provider | ethers.js 6: `JsonRpcProvider` pentru citiri, `BrowserProvider` (MetaMask) pentru semnare | [provider.js](../web/src/chain/provider.js#L6), [`getSigner`](../web/src/chain/provider.js#L43) |
-| Adresa și soldul contului | în antetul fiecărei pagini, actualizate la schimbarea contului și după tranzacții | [WalletProvider.jsx](../web/src/state/WalletProvider.jsx#L21), [Layout.jsx](../web/src/components/Layout.jsx#L53) |
+| Adresa și soldul contului | în antetul fiecărei pagini, actualizate la schimbarea contului și după tranzacții | [WalletProvider.jsx](../web/src/state/WalletProvider.jsx#L21), [Layout.jsx](../web/src/components/Layout.jsx#L54) |
 | Inițierea de tranzacții | toate trec prin același loc | [`sendTransaction`](../web/src/chain/transactions.js#L33) |
 
 Tranzacțiile din interfață:
 
 | Acțiune | Funcția din contract | Unde |
 |---|---|---|
-| Cumpără bilet | `buyTicket` | [EventPage.jsx](../web/src/pages/EventPage.jsx#L130) |
-| Cumpără de la revânzare | `buyResale` | [EventPage.jsx](../web/src/pages/EventPage.jsx#L199) |
-| Pune la vânzare sau retrage | `listTicket`, `cancelListing` | [MyTicketsPage.jsx](../web/src/pages/MyTicketsPage.jsx#L219), [linia 186](../web/src/pages/MyTicketsPage.jsx#L186) |
-| Cere rambursarea | `claimRefund`, apoi `withdraw` | [MyTicketsPage.jsx](../web/src/pages/MyTicketsPage.jsx#L138) |
+| Cumpără bilet | `buyTicket` | [EventPage.jsx](../web/src/pages/EventPage.jsx#L146) |
+| Cumpără de la revânzare | `buyResale` | [EventPage.jsx](../web/src/pages/EventPage.jsx#L215) |
+| Pune la vânzare sau retrage | `listTicket`, `cancelListing` | [MyTicketsPage.jsx](../web/src/pages/MyTicketsPage.jsx#L204), [linia 171](../web/src/pages/MyTicketsPage.jsx#L171) |
+| Cere rambursarea | `claimRefund`, apoi `withdraw` | [MyTicketsPage.jsx](../web/src/pages/MyTicketsPage.jsx#L123) |
 | Retrage banii | `withdraw` | [usePendingMoney.js](../web/src/state/usePendingMoney.js#L22) |
-| Creează eveniment | `createEvent` | [CreateEventForm.jsx](../web/src/components/CreateEventForm.jsx#L54) |
+| Creează eveniment | `createEvent` | [CreateEventForm.jsx](../web/src/components/CreateEventForm.jsx#L56) |
 | Anulează, cere încasările | `cancelEvent`, `claimProceeds` | [OrganizerPage.jsx](../web/src/pages/OrganizerPage.jsx#L109), [linia 116](../web/src/pages/OrganizerPage.jsx#L116) |
 | Aprobă un organizator | `setOrganizerApproval` | [ApproveOrganizer.jsx](../web/src/components/ApproveOrganizer.jsx#L41) |
-| Confirmă intrarea | `checkIn` | [CheckInPage.jsx](../web/src/pages/CheckInPage.jsx#L140) |
+| Confirmă intrarea | `checkIn` | [CheckInPage.jsx](../web/src/pages/CheckInPage.jsx#L150) |
 
 ## Partea 2, opțional
 
 | Cerința | Cum | Unde |
 |---|---|---|
 | Events, Observer Pattern | un singur subiect citește evenimentele contractului și anunță toate componentele abonate; pagina se schimbă fără reîncărcare | [events.js, `subscribe`](../web/src/chain/events.js#L34), [useChainData.js](../web/src/state/useChainData.js#L13) |
-| Costul de gas | estimare înainte de semnare, afișată în ETH și USD, și limită trimisă cu tranzacția (estimarea + 20%) | [`estimateCost`](../web/src/chain/transactions.js#L14), [`addGasMargin`](../web/src/chain/transactions.js#L8), [afișarea](../web/src/components/TransactionDialog.jsx#L180) |
-| Starea tranzacțiilor și excepțiile | se calculează, gata de semnat, așteaptă semnătura, trimisă, întârziată, confirmată, eșuată; tratează și tranzacțiile accelerate sau anulate din MetaMask | [stările](../web/src/components/TransactionDialog.jsx#L34), [`waitForConfirmation`](../web/src/chain/transactions.js#L45) |
+| Costul de gas | estimare înainte de semnare, afișată în ETH și USD, și limită trimisă cu tranzacția (estimarea + 20%) | [`estimateCost`](../web/src/chain/transactions.js#L14), [`addGasMargin`](../web/src/chain/transactions.js#L8), [afișarea](../web/src/components/TransactionDialog.jsx#L215) |
+| Starea tranzacțiilor și excepțiile | se calculează, gata de semnat, așteaptă semnătura, trimisă, întârziată, confirmată, eșuată; tratează și tranzacțiile accelerate sau anulate din MetaMask | [stările](../web/src/components/TransactionDialog.jsx#L48), [`waitForConfirmation`](../web/src/chain/transactions.js#L51) |
 | Mesaje de eroare | fiecare eroare a contractului, a portofelului și a nodului are un mesaj în română care spune ce urmează | [errors.js](../web/src/chain/errors.js#L7) |
 
 ## Ce am făcut peste cerințe

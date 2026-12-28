@@ -14,8 +14,8 @@ export default function App() {
   return (
     <ChainProvider>
       <WalletProvider>
-        <TransactionProvider>
-          <BrowserRouter>
+        <BrowserRouter>
+          <TransactionProvider>
             <Routes>
               <Route element={<Layout />}>
                 <Route index element={<EventsPage />} />
@@ -26,8 +26,8 @@ export default function App() {
                 <Route path="*" element={<NotFoundPage />} />
               </Route>
             </Routes>
-          </BrowserRouter>
-        </TransactionProvider>
+          </TransactionProvider>
+        </BrowserRouter>
       </WalletProvider>
     </ChainProvider>
   );

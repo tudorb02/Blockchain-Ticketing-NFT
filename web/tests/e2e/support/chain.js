@@ -1,18 +1,18 @@
 // Acces direct la contract din teste, fără interfață: pregătește situații și verifică rezultate.
 import { readFileSync } from 'node:fs';
 import { Contract, JsonRpcProvider, parseEther } from 'ethers';
-import { ACCOUNTS, RPC_URL } from './config.mjs';
+import { ACCOUNTS, RPC_URL, TEMP_DIR } from './config.mjs';
 
-const readJson = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url)));
+const readJson = (path) => JSON.parse(readFileSync(path));
 const HOUR = 3600;
 
 export class Chain {
   constructor() {
     this.provider = new JsonRpcProvider(RPC_URL, 31337, { staticNetwork: true, cacheTimeout: -1, polling: true });
     this.provider.pollingInterval = 50;
-    const { transactions } = readJson('../../../.e2e/broadcast/Deploy.s.sol/31337/run-latest.json');
+    const { transactions } = readJson(`${TEMP_DIR}/broadcast/Deploy.s.sol/31337/run-latest.json`);
     const { contractAddress } = transactions.find((tx) => tx.contractName === 'TicketPlatform');
-    this.platform = new Contract(contractAddress, readJson('../../../src/contracts/TicketPlatform.json'), this.provider);
+    this.platform = new Contract(contractAddress, readJson(new URL('../../../src/contracts/TicketPlatform.json', import.meta.url)), this.provider);
   }
 
   rpc(method, ...params) {

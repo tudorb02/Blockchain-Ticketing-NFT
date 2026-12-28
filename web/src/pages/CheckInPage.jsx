@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { decodeEntryCode, verifyEntryCode } from '../chain/checkin';
 import { CHECK_IN_RESULTS } from '../chain/checkinResults';
 import { getEvent, getTicket } from '../chain/contracts';
@@ -34,10 +34,13 @@ function CheckIn({ account }) {
   const [isScanning, setIsScanning] = useState(false);
   const [error, setError] = useState(null);
   const [entry, setEntry] = useState(null);
+  const checks = useRef(0);
 
   const verify = useCallback((code) => {
     const decoded = decodeEntryCode(code);
-    setEntry(decoded);
+    // Fiecare verificare are numărul ei: același cod, prezentat a doua oară, este verificat de la zero.
+    checks.current += 1;
+    setEntry(decoded && { ...decoded, check: checks.current });
     setError(decoded ? null : 'Acesta nu este un cod de intrare. Codul începe cu „bilet:”.');
   }, []);
 
@@ -70,7 +73,14 @@ function CheckIn({ account }) {
           <QrScanner onCode={handleScan} onClose={() => setIsScanning(false)} />
         ) : (
           canScan() && (
-            <button type="button" className="button" onClick={() => setIsScanning(true)}>
+            <button
+              type="button"
+              className="button"
+              onClick={() => {
+                reset(); // cât se caută următorul cod, rezultatul vechi nu rămâne pe ecran
+                setIsScanning(true);
+              }}
+            >
               Scanează cu camera
             </button>
           )
@@ -95,7 +105,7 @@ function CheckIn({ account }) {
         </button>
       </form>
       <div aria-live="assertive">
-        {entry && <Verdict key={entry.signature} entry={entry} account={account} onNext={reset} />}
+        {entry && <Verdict key={entry.check} entry={entry} account={account} onNext={reset} />}
       </div>
     </div>
   );

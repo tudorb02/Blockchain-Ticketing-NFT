@@ -164,3 +164,54 @@ test('un eveniment inexistent și o pagină inexistentă au mesaje clare', async
   await page.goto('/altceva');
   await expect(page.getByRole('heading', { name: 'Pagina nu există' })).toBeVisible();
 });
+
+test('căutarea găsește și evenimentul afișat mare', async ({ openAs, chain }) => {
+  const now = await chain.now();
+  for (let index = 0; index < 6; index += 1) await chain.createEvent({ name: `Alt eveniment ${index}` });
+  await chain.createEvent({ name: 'Primul din program', startsAt: now + 600, endsAt: now + 1200 });
+  const page = await openAs(null);
+  await expect(page.getByRole('article').getByRole('heading', { name: 'Primul din program' })).toBeVisible();
+  await page.getByLabel('Caută un eveniment').fill('primul');
+  await expect(page.getByRole('listitem')).toHaveCount(1);
+  await expect(page.getByRole('listitem')).toContainText('Primul din program');
+});
+
+test('butonul Înapoi închide dialogul de plată', async ({ openAs, chain }) => {
+  const eventId = await chain.createEvent({ name: 'Recital' });
+  const page = await openAs('ana', '/');
+  await page.getByRole('link', { name: 'Recital' }).click();
+  await expect(page).toHaveURL(new RegExp(`/eveniment/${eventId}$`));
+  await buyButton(page).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Program' })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('după reîncărcare, tranzacția neconfirmată este amintită până intră în bloc', async ({ openAs, chain }) => {
+  const eventId = await chain.createEvent();
+  const page = await openAs('ana', `/eveniment/${eventId}`);
+  await chain.rpc('evm_setAutomine', false);
+  try {
+    await buyButton(page).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Semnează în MetaMask' }).click();
+    await expect(page.getByRole('dialog').getByRole('status')).toContainText('Trimisă');
+    await page.reload();
+    await expect(page.getByText('încă așteaptă confirmarea')).toBeVisible();
+  } finally {
+    await chain.rpc('evm_setAutomine', true);
+    await chain.rpc('evm_mine');
+  }
+  await expect(page.getByText('încă așteaptă confirmarea')).toHaveCount(0);
+});
+
+test('cuvintele și prețurile lungi nu ies din pagină pe telefon', async ({ openAs, chain }) => {
+  const eventId = await chain.createEvent({ name: 'Conferința Interdisciplinară '.padEnd(100, 'x'), price: 123_456_789n });
+  await chain.buy('ana', eventId);
+  for (const path of [`/eveniment/${eventId}`, '/biletele-mele']) {
+    const page = await openAs('ana', path, { viewport: { width: 320, height: 700 } });
+    await expect(page.getByRole('heading', { name: /Interdisciplinară/ })).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow, path).toBeLessThanOrEqual(0);
+  }
+});

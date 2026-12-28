@@ -49,7 +49,7 @@ test('250 de evenimente și 100 de cumpărări în rafală', async ({ context, o
   const details = await openAs('mihai', `/eveniment/${eventId}`);
   const tickets = await openAs('ana', '/biletele-mele');
   await expect(list.getByRole('listitem')).toHaveCount(20); // restul apar la cerere
-  await expect(details.getByText('1000 libere din 1000')).toBeVisible();
+  await expect(details.getByText('1.000 libere din 1.000')).toBeVisible();
   await expect(tickets.getByText('Niciun bilet în acest cont')).toBeVisible();
 
   let requests = 0;
@@ -75,8 +75,8 @@ test('250 de evenimente și 100 de cumpărări în rafală', async ({ context, o
   await expect(list.getByRole('listitem')).toHaveCount(1);
   await burst;
 
-  await expect(details.getByText('900 libere din 1000')).toBeVisible();
-  await expect(list.getByRole('listitem')).toContainText('900 de locuri libere din 1000');
+  await expect(details.getByText('900 libere din 1.000')).toBeVisible();
+  await expect(list.getByRole('listitem')).toContainText('900 de locuri libere din 1.000');
   await expect(tickets.getByRole('article')).toHaveCount(PURCHASES / 2);
   expect((await chain.getEvent(eventId)).sold).toBe(BigInt(PURCHASES));
 

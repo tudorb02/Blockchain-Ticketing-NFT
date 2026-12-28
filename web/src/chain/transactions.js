@@ -42,6 +42,12 @@ export async function sendTransaction({ method, args = [], value = 0n }, { from,
   return hash;
 }
 
+/** Tranzacția a fost trimisă, dar nu e încă într-un bloc. */
+export async function isPending(hash) {
+  const tx = await readProvider.getTransaction(hash);
+  return tx !== null && tx.blockNumber === null;
+}
+
 async function waitForConfirmation(tx, provider, onStatus) {
   for (;;) {
     try {
