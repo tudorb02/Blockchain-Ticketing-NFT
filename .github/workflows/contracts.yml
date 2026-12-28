@@ -1,0 +1,31 @@
+name: Contracts
+
+permissions: {}
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: contracts
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          submodules: recursive
+
+      - uses: foundry-rs/foundry-toolchain@v1.9.2
+        with:
+          version: v1.11.0
+
+      - run: forge fmt --check
+
+      - run: forge build --sizes
+
+      - run: forge test -vvv
