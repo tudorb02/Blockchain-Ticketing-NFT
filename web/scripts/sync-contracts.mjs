@@ -16,7 +16,10 @@ for (const name of ['TicketPlatform', 'TicketNFT']) {
   await writeJson(`${name}.json`, abi);
 }
 
-const run = await readJson(new URL(`broadcast/Deploy.s.sol/${chainId}/run-latest.json`, contracts));
+const run = await readJson(new URL(`broadcast/Deploy.s.sol/${chainId}/run-latest.json`, contracts)).catch(() => {
+  console.error(`Nu există niciun deploy pe rețeaua ${chainId}. Rulează întâi scriptul de deploy din contracts/.`);
+  process.exit(1);
+});
 const creation = run.transactions.find((tx) => tx.transactionType === 'CREATE' && tx.contractName === 'TicketPlatform');
 const receipt = run.receipts.find((r) => r.transactionHash === creation.hash);
 

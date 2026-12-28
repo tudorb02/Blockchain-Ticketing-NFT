@@ -102,6 +102,12 @@
   font-size: 0.9375rem;
 }
 
+@media (max-width: 34rem) {
+  .receipt small {
+    display: block; /* dolarii pe rândul lor, ca suma în ETH să nu se rupă */
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .dialog[open] {
     animation: dialog-in 0.2s ease-out;
