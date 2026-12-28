@@ -1,0 +1,127 @@
+.dialog {
+  width: min(100% - 2rem, 30rem);
+  max-height: calc(100dvh - 2rem);
+  padding: 1.75rem;
+  border: 0;
+  border-radius: 3px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 24px 64px rgb(20 32 28 / 0.3);
+}
+
+.dialog:modal {
+  overscroll-behavior: contain; /* pagina din spate nu derulează */
+}
+
+.dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgb(20 32 28 / 0.55);
+}
+
+.dialog h1 {
+  font-size: 1.875rem;
+}
+
+.dialog__step {
+  margin-bottom: 0.5rem;
+  color: var(--accent-dark);
+  font-weight: 600;
+}
+
+.dialog__note {
+  margin-top: 0.75rem;
+}
+
+.dialog__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.receipt {
+  margin-top: 1.25rem;
+  border-top: 2px dashed var(--line);
+}
+
+.receipt div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding-block: 0.5rem;
+  border-bottom: 1px solid #e3e8e5;
+}
+
+.receipt dt {
+  color: var(--muted);
+}
+
+.receipt dd {
+  text-align: right;
+}
+
+.receipt small {
+  white-space: nowrap;
+}
+
+.receipt .receipt__total {
+  border-bottom: 2px dashed var(--line);
+  font-weight: 600;
+}
+
+.receipt__total dt {
+  color: var(--ink);
+}
+
+.status {
+  margin-top: 1.25rem;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid var(--line);
+  background: var(--bg);
+}
+
+.status--signing,
+.status--sent,
+.status--slow {
+  border-color: var(--accent);
+}
+
+.status--confirmed {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
+.status--failed {
+  border-color: var(--ink);
+}
+
+.status__hash {
+  font-size: 0.9375rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dialog[open] {
+    animation: dialog-in 0.2s ease-out;
+  }
+
+  .status--signing,
+  .status--sent {
+    animation: waiting 1.6s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
+}
+
+@keyframes waiting {
+  to {
+    border-color: var(--line);
+  }
+}

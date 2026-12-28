@@ -1,0 +1,512 @@
+/* Lista de evenimente */
+.programme {
+  margin-top: 4rem;
+}
+
+.programme__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  padding-bottom: 1rem;
+  border-bottom: 2px solid var(--ink);
+}
+
+.programme__head h2 {
+  font-size: 2.25rem;
+}
+
+.programme > .button {
+  margin-top: 1.5rem;
+}
+
+.search {
+  display: grid;
+  gap: 0.25rem;
+  width: min(100%, 20rem);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.event-row {
+  position: relative; /* legătura din titlu acoperă tot rândul */
+  display: grid;
+  grid-template-columns: 13rem 4.5rem minmax(0, 1fr) 14rem;
+  align-items: center;
+  gap: 1.5rem;
+  padding-block: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.event-row .poster {
+  width: 4.5rem;
+}
+
+.event-row__date {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  line-height: 1.35;
+}
+
+.event-row__day {
+  min-width: 3.5rem;
+  color: var(--ink);
+  font: 500 3rem/1 var(--display);
+  text-align: right;
+}
+
+.event-row__month {
+  display: block;
+}
+
+.event-row h3 {
+  font-size: 1.75rem;
+}
+
+.event-row h3 a {
+  text-decoration: none;
+}
+
+.event-row h3 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.event-row:hover h3 a {
+  text-decoration: underline;
+}
+
+.event-row__text p,
+.event-row__offer span {
+  color: var(--muted);
+}
+
+.event-row__offer {
+  display: grid;
+  text-align: right;
+}
+
+/* Pagina unui eveniment */
+.event {
+  display: grid;
+  grid-template-columns: minmax(0, 22rem) minmax(0, 1fr) 20rem;
+  gap: clamp(1.5rem, 4vw, 3.5rem);
+  align-items: start;
+}
+
+.event__poster .poster {
+  width: 100%;
+}
+
+.event__info {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.event__info h1 {
+  margin-bottom: 0.75rem;
+  font-size: clamp(2.75rem, 5vw, 4.5rem);
+  line-height: 1;
+}
+
+.event__when {
+  font-weight: 600;
+}
+
+.event__where,
+.event__organizer {
+  color: var(--muted);
+}
+
+.event__description {
+  max-width: 34rem;
+  margin-block: 1rem;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* Panoul de cumpărare e tot un bilet, cu linia de rupere orizontală */
+.buy.ticket {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.buy .ticket__main {
+  --edge-1: 0 100%;
+  --edge-2: 100% 100%;
+  --half-1: left / 51% 100%;
+  --half-2: right / 51% 100%;
+  display: block;
+  padding: 1.5rem;
+}
+
+.buy .ticket__stub {
+  --edge-1: 0 0;
+  --edge-2: 100% 0;
+  --half-1: left / 51% 100%;
+  --half-2: right / 51% 100%;
+  padding: 1.5rem;
+}
+
+.buy .ticket__stub::before {
+  inset: -1px 1rem auto;
+  border: 0;
+  border-top: 2px dashed var(--line);
+}
+
+.buy h2 {
+  font-size: 1.75rem;
+}
+
+.rules {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.rules dt {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.resale {
+  margin-top: 4rem;
+}
+
+.resale h2 {
+  padding-bottom: 1rem;
+  border-bottom: 2px solid var(--ink);
+  font-size: 2.25rem;
+}
+
+.resale > p {
+  padding-block: 1rem;
+}
+
+.resale-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 13rem;
+  align-items: center;
+  gap: 1rem 2rem;
+  padding-block: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.resale-row .price {
+  font-size: 1.5rem;
+}
+
+@media (max-width: 68rem) {
+  .event {
+    grid-template-columns: minmax(0, 16rem) minmax(0, 1fr);
+  }
+
+  .buy {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 52rem) {
+  .programme,
+  .resale {
+    margin-top: 3rem;
+  }
+
+  .event-row {
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    gap: 0.25rem 1rem;
+  }
+
+  .event-row .poster {
+    grid-row: 1 / 4;
+    grid-column: 1;
+    align-self: start;
+  }
+
+  .event-row > :not(.poster) {
+    grid-column: 2;
+  }
+
+  .event-row__date {
+    gap: 0.375rem;
+  }
+
+  .event-row__month {
+    display: inline;
+  }
+
+  .event-row__day {
+    min-width: 0;
+    color: inherit;
+    font: inherit;
+  }
+
+  .event-row h3 {
+    font-size: 1.5rem;
+  }
+
+  .event-row__offer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.75rem;
+    text-align: left;
+  }
+
+  .event {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .event__poster .poster {
+    aspect-ratio: 4 / 3;
+  }
+
+  .resale-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .resale-row > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Biletele mele */
+.tickets {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: 2rem;
+}
+
+.sell {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.money {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 1rem 2rem;
+  margin-block: 1.5rem 2.5rem;
+  padding-block: 1.25rem;
+  border-block: 2px solid var(--accent);
+}
+
+.money h2 {
+  font-size: 1.5rem;
+}
+
+.entry-code {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.entry-code textarea {
+  font-size: 0.875rem;
+  resize: none;
+}
+
+.entry-code__time {
+  text-align: center;
+}
+
+.qr {
+  width: min(100%, 18rem);
+  margin-inline: auto;
+}
+
+/* Organizator */
+.own-events,
+.panel {
+  margin-top: 2.5rem;
+}
+
+.own-events h2,
+.panel h2 {
+  padding-bottom: 1rem;
+  border-bottom: 2px solid var(--ink);
+  font-size: 2.25rem;
+}
+
+.own-events > p,
+.panel > p {
+  padding-block: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.panel {
+  max-width: 46rem;
+  margin-top: 4rem;
+}
+
+.own-event {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 10rem 9rem 20rem;
+  align-items: center;
+  gap: 1rem 2rem;
+  padding-block: 1.25rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.own-event h3 {
+  font-size: 1.5rem;
+}
+
+.own-event h3 a {
+  text-decoration: none;
+}
+
+.own-event h3 a:hover {
+  text-decoration: underline;
+}
+
+.own-event__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.event-form,
+.approve {
+  display: grid;
+  justify-items: start;
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+}
+
+.event-form > .field,
+.event-form__pair,
+.approve > .field {
+  width: 100%;
+}
+
+.event-form__pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+
+.event-form__pair .field {
+  align-content: end; /* câmpurile rămân aliniate și când doar unul are explicație */
+}
+
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0 0 0.375rem;
+}
+
+.field .option {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2rem;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+/* Intrare */
+.check-in {
+  display: grid;
+  grid-template-columns: minmax(0, 26rem) minmax(0, 1fr);
+  gap: clamp(1.5rem, 5vw, 4rem);
+  align-items: start;
+  margin-top: 2rem;
+}
+
+.check-in__form,
+.scanner {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.scanner video {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  background: var(--ink);
+}
+
+.verdict {
+  display: grid;
+  gap: 1.25rem;
+  padding: clamp(1.5rem, 4vw, 3rem);
+  background: var(--ink);
+  color: #fff;
+}
+
+/* Codul e bun, dar intrarea nu e confirmată: chenar, nu fundal plin */
+.verdict--valid {
+  outline: 4px solid var(--accent);
+  outline-offset: -4px;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.verdict--confirmed {
+  background: var(--accent);
+  color: #fff;
+}
+
+.verdict h2 {
+  font-size: clamp(3rem, 8vw, 6rem);
+  line-height: 0.95;
+}
+
+.verdict__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.verdict:not(.verdict--valid) {
+  .button {
+    border-color: #fff;
+    color: #fff;
+  }
+
+  :focus-visible {
+    outline-color: #fff;
+  }
+}
+
+@media (max-width: 68rem) {
+  .own-event {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .own-event > :first-child,
+  .own-event__actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 52rem) {
+  .money {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .money > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .check-in {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 34rem) {
+  .event-form__pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "name": "bilete-nft-web",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "sync-contracts": "node scripts/sync-contracts.mjs",
+    "ipfs-demo": "node scripts/ipfs-demo.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/bodoni-moda": "^6.0.0",
+    "@fontsource-variable/instrument-sans": "^6.0.0",
+    "ethers": "^6.18.0",
+    "qrcode-generator": "^2.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^7.18.8"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.63.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^16.5.0",
+    "jsqr": "^1.4.0",
+    "multiformats": "^14.0.8",
+    "vite": "^7.3.8",
+    "vitest": "^4.1.12"
+  }
+}

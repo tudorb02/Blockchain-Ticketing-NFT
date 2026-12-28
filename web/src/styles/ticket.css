@@ -1,0 +1,242 @@
+/* Biletul: corp + cotor. Crestăturile sunt decupate cu mask, iar linia de rupere e o bordură întreruptă. */
+.ticket {
+  --notch: 0.625rem;
+  --stub: 17rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--stub);
+  filter: drop-shadow(0 1px 1px rgb(20 32 28 / 0.12)) drop-shadow(0 10px 24px rgb(20 32 28 / 0.08));
+}
+
+.ticket__main,
+.ticket__stub {
+  background: var(--paper);
+  /* Două jumătăți suprapuse, fiecare cu un colț tăiat rotund. */
+  mask:
+    radial-gradient(circle at var(--edge-1), #0000 var(--notch), #000 calc(var(--notch) + 0.5px)) var(--half-1) no-repeat,
+    radial-gradient(circle at var(--edge-2), #0000 var(--notch), #000 calc(var(--notch) + 0.5px)) var(--half-2) no-repeat;
+}
+
+.ticket__main {
+  --edge-1: 100% 0;
+  --edge-2: 100% 100%;
+  --half-1: top / 100% 51%;
+  --half-2: bottom / 100% 51%;
+  display: flex;
+  gap: 1.5rem;
+}
+
+.ticket__stub {
+  --edge-1: 0 0;
+  --edge-2: 0 100%;
+  --half-1: top / 100% 51%;
+  --half-2: bottom / 100% 51%;
+  position: relative;
+  display: grid;
+  align-content: center;
+  gap: 0.75rem;
+  padding: 1.5rem;
+}
+
+.ticket__stub::before {
+  content: '';
+  position: absolute;
+  inset: 1rem auto 1rem -1px;
+  border-left: 2px dashed var(--line);
+}
+
+.ticket__body {
+  display: grid;
+  align-content: center;
+  gap: 0.375rem;
+  min-width: 0;
+  padding: 1.5rem 1.5rem 1.5rem 0;
+}
+
+.ticket__name {
+  font-size: 1.875rem;
+}
+
+.ticket__name a {
+  text-decoration: none;
+}
+
+.ticket__name a:hover {
+  text-decoration: underline;
+}
+
+.ticket__where {
+  color: var(--muted);
+}
+
+.ticket__when::first-letter,
+.event__when::first-letter,
+.own-event h3 + p::first-letter {
+  text-transform: uppercase;
+}
+
+.ticket__number {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.ticket__state {
+  font: 500 1.5rem/1.1 var(--display);
+}
+
+.poster {
+  flex: none;
+  width: 9rem;
+  height: auto;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  background: #dbe3df;
+}
+
+.poster--generated rect {
+  fill: #dbe3df;
+}
+
+.poster--generated circle {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.4;
+}
+
+.poster--generated text {
+  fill: var(--ink);
+  font: 500 34px var(--display);
+}
+
+.price {
+  font: 500 2rem/1.1 var(--display);
+}
+
+.price small {
+  display: block;
+  margin-top: 0.25rem;
+  font: 0.9375rem/1.4 var(--text);
+}
+
+/* Biletul mare, pentru următorul eveniment */
+.ticket--large {
+  --notch: 0.875rem;
+  --stub: 19rem;
+}
+
+.ticket--large .ticket__main {
+  gap: clamp(1.5rem, 4vw, 3.5rem);
+}
+
+.ticket--large .poster {
+  width: clamp(12rem, 26vw, 20rem);
+}
+
+.ticket--large .ticket__body {
+  gap: 0.75rem;
+  padding-block: 2rem;
+}
+
+.ticket--large .ticket__name {
+  margin-bottom: 0.5rem;
+  font-size: clamp(2.5rem, 5.6vw, 5rem);
+  line-height: 0.98;
+}
+
+.ticket--large .ticket__stub {
+  gap: 1rem;
+  padding: 2rem;
+}
+
+.ticket--large .price {
+  font-size: 2.75rem;
+}
+
+/* Folosit: cotorul e rupt */
+.ticket--torn .ticket__stub {
+  translate: 0.75rem 0.375rem;
+  rotate: 2deg;
+}
+
+/* Anulat: afișul e tăiat cu o linie */
+.ticket--void .ticket__main {
+  background: linear-gradient(
+        to top left,
+        #0000 calc(50% - 1.5px),
+        var(--ink) calc(50% - 0.5px) calc(50% + 0.5px),
+        #0000 calc(50% + 1.5px)
+      )
+      0 0 / 9rem 100% no-repeat,
+    var(--paper);
+}
+
+.ticket--void .poster {
+  opacity: 0.35;
+}
+
+@media (max-width: 52rem) {
+  .ticket {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ticket__main {
+    --edge-1: 0 100%;
+    --edge-2: 100% 100%;
+    --half-1: left / 51% 100%;
+    --half-2: right / 51% 100%;
+    gap: 1rem;
+  }
+
+  .ticket__stub {
+    --edge-1: 0 0;
+    --edge-2: 100% 0;
+    --half-1: left / 51% 100%;
+    --half-2: right / 51% 100%;
+    padding: 1.25rem;
+  }
+
+  .ticket__stub::before {
+    inset: -1px 1rem auto;
+    border: 0;
+    border-top: 2px dashed var(--line);
+  }
+
+  .ticket__body {
+    padding: 1rem 1rem 1rem 0;
+  }
+
+  .ticket__name {
+    font-size: 1.5rem;
+  }
+
+  .poster {
+    width: 6.5rem;
+  }
+
+  .ticket--void .ticket__main {
+    background-size: 6.5rem 100%, auto;
+  }
+
+  .ticket--torn .ticket__stub {
+    translate: 0.25rem 0.5rem;
+    rotate: 1.2deg;
+  }
+}
+
+@media (max-width: 40rem) {
+  .ticket--large .ticket__main {
+    display: block;
+  }
+
+  .ticket--large .poster {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+  }
+
+  .ticket--large .ticket__body {
+    padding: 1.25rem 1.25rem 1.5rem;
+  }
+
+  .ticket--large .ticket__stub {
+    padding: 1.25rem;
+  }
+}

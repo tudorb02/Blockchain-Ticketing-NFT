@@ -1,0 +1,5 @@
+# Rezultatele testelor și lanțul local folosit de ele
+test-results/
+playwright-report/
+.e2e/
+.env.local

@@ -1,0 +1,20 @@
+[
+  {
+    "name": "Concert în aer liber",
+    "description": "O seară cu trei formații, de la apus până la miezul nopții. Locurile sunt pe iarbă, așa că ia o pătură. Dacă plouă ușor, concertul continuă.",
+    "image": "concert.webp",
+    "location": "Parcul Central, scena mare"
+  },
+  {
+    "name": "Seară de teatru",
+    "description": "Un singur actor, un scaun gol și povestea celui care ar fi trebuit să stea pe el. Spectacolul durează 80 de minute, fără pauză.",
+    "image": "teatru.webp",
+    "location": "Casa de Cultură, sala studio"
+  },
+  {
+    "name": "Seară de jazz",
+    "description": "Trompetă, pian și contrabas, cu piese cerute de public în partea a doua. Accesul în sală începe cu două ore înainte de concert.",
+    "image": "jazz.webp",
+    "location": "Clubul de pe Strada Lungă"
+  }
+]
