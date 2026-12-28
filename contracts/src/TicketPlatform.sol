@@ -2,19 +2,26 @@
 pragma solidity ^0.8.24;
 
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
-import {ITicketNFT} from "./interfaces/ITicketNFT.sol";
+import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {ITicketPlatform} from "./interfaces/ITicketPlatform.sol";
+import {PriceLib} from "./libraries/PriceLib.sol";
 import {TicketNFT} from "./TicketNFT.sol";
 
 /// @title TicketPlatform
 /// @notice Creează evenimente și vinde bilete. Banii rămân în contract, ca rambursarea să fie mereu posibilă.
 /// @dev Va moșteni `ITicketPlatform` când toate funcțiile din interfață sunt scrise (etapele 2-5).
 ///      Până atunci, testele îl apelează prin interfață, ca semnăturile să rămână identice.
-contract TicketPlatform is Ownable {
+contract TicketPlatform is Ownable, ReentrancyGuard {
+    struct TicketState {
+        uint256 listingPrice; // 0 = nu este la vânzare
+        bool used;
+        bool refunded;
+    }
+
     uint16 private constant MIN_RESALE_BPS = 10_000; // 100%
     uint16 private constant MAX_RESALE_BPS = 12_500; // 125%
 
-    ITicketNFT private immutable _nft;
+    TicketNFT private immutable _nft;
 
     /// @notice Numărul de evenimente. Primul eveniment are id-ul 1.
     uint256 public eventCount;
@@ -23,7 +30,12 @@ contract TicketPlatform is Ownable {
     /// @notice Câte bilete a cumpărat un cont la vânzarea inițială.
     mapping(uint256 eventId => mapping(address buyer => uint256)) public purchasedBy;
 
+    /// @notice Banii pe care un cont și-i poate retrage cu `withdraw`.
+    mapping(address account => uint256) public pendingWithdrawals;
+
     mapping(uint256 eventId => ITicketPlatform.EventData) private _events;
+    mapping(uint256 eventId => uint256[]) private _eventTickets;
+    mapping(uint256 tokenId => TicketState) private _tickets;
 
     modifier onlyApprovedOrganizer() {
         if (!isApprovedOrganizer[msg.sender]) revert ITicketPlatform.OrganizerNotApproved();
@@ -32,6 +44,16 @@ contract TicketPlatform is Ownable {
 
     modifier eventExists(uint256 eventId) {
         if (_events[eventId].organizer == address(0)) revert ITicketPlatform.EventNotFound();
+        _;
+    }
+
+    modifier ticketExists(uint256 tokenId) {
+        if (_nft.eventOf(tokenId) == 0) revert ITicketPlatform.TicketNotFound();
+        _;
+    }
+
+    modifier onlyTicketHolder(uint256 tokenId) {
+        if (_nft.ownerOf(tokenId) != msg.sender) revert ITicketPlatform.NotTicketHolder();
         _;
     }
 
@@ -85,7 +107,57 @@ contract TicketPlatform is Ownable {
         purchasedBy[eventId][msg.sender]++;
 
         tokenId = _nft.mint(msg.sender, eventId);
+        _eventTickets[eventId].push(tokenId);
         emit ITicketPlatform.TicketSold(eventId, tokenId, msg.sender, price);
+    }
+
+    /// @notice Pune biletul la vânzare sau îi schimbă prețul. Biletul rămâne la vânzător până la plată.
+    function listTicket(uint256 tokenId, uint256 price) external ticketExists(tokenId) onlyTicketHolder(tokenId) {
+        uint256 eventId = _nft.eventOf(tokenId);
+        ITicketPlatform.EventData storage e = _events[eventId];
+        if (block.timestamp >= e.endsAt) revert ITicketPlatform.EventHasEnded();
+
+        uint256 maxPrice = PriceLib.maxResalePrice(e.price, e.maxResaleBps);
+        if (price == 0 || price > maxPrice) revert ITicketPlatform.InvalidResalePrice(maxPrice);
+
+        _tickets[tokenId].listingPrice = price;
+        emit ITicketPlatform.TicketListed(eventId, tokenId, msg.sender, price);
+    }
+
+    function cancelListing(uint256 tokenId) external ticketExists(tokenId) onlyTicketHolder(tokenId) {
+        if (_tickets[tokenId].listingPrice == 0) revert ITicketPlatform.NotListed();
+        delete _tickets[tokenId].listingPrice;
+        emit ITicketPlatform.ListingCancelled(_nft.eventOf(tokenId), tokenId);
+    }
+
+    /// @notice Cumpără un bilet revândut. Suma i se trece vânzătorului în cont, pentru retragere.
+    function buyResale(uint256 tokenId) external payable ticketExists(tokenId) {
+        uint256 eventId = _nft.eventOf(tokenId);
+        if (block.timestamp >= _events[eventId].endsAt) revert ITicketPlatform.EventHasEnded();
+
+        uint256 price = _tickets[tokenId].listingPrice;
+        address seller = _nft.ownerOf(tokenId);
+        if (price == 0) revert ITicketPlatform.NotListed();
+        if (seller == msg.sender) revert ITicketPlatform.CannotBuyOwnTicket();
+        if (msg.value != price) revert ITicketPlatform.WrongPayment(price, msg.value);
+
+        delete _tickets[tokenId].listingPrice;
+        _credit(seller, price);
+
+        _nft.platformTransfer(seller, msg.sender, tokenId);
+        emit ITicketPlatform.TicketResold(eventId, tokenId, seller, msg.sender, price);
+    }
+
+    /// @notice Withdrawal Pattern: fiecare își retrage singur banii, deci un cont care refuză ETH
+    ///         nu îi poate bloca pe ceilalți.
+    function withdraw() external nonReentrant {
+        uint256 amount = pendingWithdrawals[msg.sender];
+        if (amount == 0) revert ITicketPlatform.NothingToWithdraw();
+
+        pendingWithdrawals[msg.sender] = 0; // înainte de trimitere, ca un reentrancy să găsească soldul 0
+        (bool ok,) = msg.sender.call{value: amount}("");
+        if (!ok) revert ITicketPlatform.TransferFailed();
+        emit ITicketPlatform.Withdrawn(msg.sender, amount);
     }
 
     function nft() external view returns (address) {
@@ -94,5 +166,33 @@ contract TicketPlatform is Ownable {
 
     function getEvent(uint256 eventId) external view eventExists(eventId) returns (ITicketPlatform.EventData memory) {
         return _events[eventId];
+    }
+
+    function getTicket(uint256 tokenId)
+        external
+        view
+        ticketExists(tokenId)
+        returns (ITicketPlatform.TicketInfo memory)
+    {
+        TicketState storage t = _tickets[tokenId];
+        return ITicketPlatform.TicketInfo({
+            eventId: _nft.eventOf(tokenId),
+            holder: _nft.ownerOf(tokenId),
+            listingPrice: t.listingPrice,
+            used: t.used,
+            refunded: t.refunded
+        });
+    }
+
+    function ticketsOfEvent(uint256 eventId) external view eventExists(eventId) returns (uint256[] memory) {
+        return _eventTickets[eventId];
+    }
+
+    function maxResalePrice(uint256 originalPrice, uint16 maxResaleBps) external pure returns (uint256) {
+        return PriceLib.maxResalePrice(originalPrice, maxResaleBps);
+    }
+
+    function _credit(address account, uint256 amount) private {
+        pendingWithdrawals[account] += amount;
     }
 }
